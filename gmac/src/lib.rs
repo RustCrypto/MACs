@@ -13,7 +13,11 @@ use aes::{
     Aes128Enc, Aes192Enc, Aes256Enc,
     cipher::{BlockCipherEncrypt, BlockSizeUser, IvSizeUser, KeyInit, KeySizeUser},
 };
-use cipher::{Array, array::ArraySize, consts::{U12, U16}};
+use cipher::{
+    Array,
+    array::ArraySize,
+    consts::{U12, U16},
+};
 use core::marker::PhantomData;
 use digest::{FixedOutput, MacMarker, OutputSizeUser, Update};
 use ghash::{GHash, universal_hash::UniversalHash};
@@ -134,9 +138,7 @@ where
     #[cfg(feature = "rand_core")]
     #[cfg_attr(docsrs, doc(cfg(feature = "rand_core")))]
     #[inline]
-    pub fn generate_nonce<Rng>(
-        mut rng: Rng,
-    ) -> Result<Array<u8, NonceSize>, <Rng as TryRng>::Error>
+    pub fn generate_nonce<Rng>(mut rng: Rng) -> Result<Array<u8, NonceSize>, <Rng as TryRng>::Error>
     where
         Rng: TryCryptoRng,
     {

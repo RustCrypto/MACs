@@ -1,9 +1,6 @@
 //! Test vectors.
 
-use aes::{
-    Aes128Enc, Aes192Enc, Aes256Enc,
-    cipher::KeyIvInit,
-};
+use aes::{Aes128Enc, Aes192Enc, Aes256Enc, cipher::KeyIvInit};
 use cipher::consts::{U1, U128};
 use cipher::typenum::Unsigned;
 use digest::dev::blobby;
