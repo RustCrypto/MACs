@@ -5,7 +5,7 @@ use digest::{
     array::{Array, ArraySize},
     block_api::{
         AlgorithmName, Block, BlockSizeUser, Buffer, BufferKindUser, FixedOutputCore, Lazy,
-        SmallBlockSizeUser, UpdateCore,
+        UpdateCore,
     },
     block_buffer::BlockSizes,
     common::{InnerInit, InnerUser},
@@ -18,7 +18,7 @@ use digest::zeroize::{Zeroize, ZeroizeOnDrop};
 #[derive(Clone)]
 pub struct BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     cipher: C,
     state: Block<C>,
@@ -27,30 +27,30 @@ where
 
 impl<C> BlockSizeUser for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     type BlockSize = C::BlockSize;
 }
 
 impl<C> OutputSizeUser for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     type OutputSize = C::BlockSize;
 }
 
 impl<C> InnerUser for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     type Inner = C;
 }
 
-impl<C> MacMarker for BeltMacCore<C> where C: BlockCipherEncrypt + SmallBlockSizeUser {}
+impl<C> MacMarker for BeltMacCore<C> where C: BlockCipherEncrypt<BlockSize: BlockSizes> {}
 
 impl<C> InnerInit for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     #[inline]
     fn inner_init(cipher: C) -> Self {
@@ -63,14 +63,14 @@ where
 
 impl<C> BufferKindUser for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     type BufferKind = Lazy;
 }
 
 impl<C> UpdateCore for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     #[inline]
     fn update_blocks(&mut self, blocks: &[Block<Self>]) {
@@ -100,7 +100,7 @@ where
 
 impl<C> Reset for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     #[inline(always)]
     fn reset(&mut self) {
@@ -110,7 +110,7 @@ where
 
 impl<C> FixedOutputCore for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     #[inline]
     fn finalize_fixed_core(&mut self, buffer: &mut Buffer<Self>, out: &mut Output<Self>) {
@@ -147,7 +147,7 @@ where
 
 impl<C> AlgorithmName for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     fn write_alg_name(f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("BeltMac")
@@ -156,7 +156,7 @@ where
 
 impl<C> fmt::Debug for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("BeltMacCore { ... }")
@@ -166,7 +166,7 @@ where
 #[cfg(feature = "zeroize")]
 impl<C> Drop for BeltMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes>,
 {
     fn drop(&mut self) {
         self.state.zeroize();
@@ -175,7 +175,7 @@ where
 
 #[cfg(feature = "zeroize")]
 impl<C> ZeroizeOnDrop for BeltMacCore<C> where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + ZeroizeOnDrop
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + ZeroizeOnDrop
 {
 }
 

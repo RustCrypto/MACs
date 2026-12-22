@@ -6,24 +6,24 @@
 )]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
-pub use digest::{self, KeyInit, Mac, block_api::SmallBlockSizeUser};
+pub use digest::{self, KeyInit, Mac};
 
 mod block_api;
 
 use cipher::{AlgorithmName, BlockCipherEncrypt};
 use core::fmt;
-use digest::block_api::CoreProxy;
+use digest::{block_api::CoreProxy, block_buffer::BlockSizes};
 
 digest::buffer_fixed!(
     /// Generic CBC-MAC instance.
     #[derive(Clone)]
-    pub struct CbcMac<C: BlockCipherEncrypt + SmallBlockSizeUser>(block_api::CbcMacCore<C>);
+    pub struct CbcMac<C: (BlockCipherEncrypt<BlockSize: BlockSizes>)>(block_api::CbcMacCore<C>);
     impl: ResetMacTraits InnerInit;
 );
 
 impl<C> AlgorithmName for CbcMac<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + AlgorithmName,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + AlgorithmName,
 {
     fn write_alg_name(f: &mut fmt::Formatter<'_>) -> fmt::Result {
         <Self as CoreProxy>::Core::write_alg_name(f)

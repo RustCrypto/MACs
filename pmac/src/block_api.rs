@@ -6,8 +6,9 @@ use digest::{
     array::{Array, ArraySize},
     block_api::{
         AlgorithmName, Block, BlockSizeUser, Buffer, BufferKindUser, FixedOutputCore, Lazy,
-        SmallBlockSizeUser, UpdateCore,
+        UpdateCore,
     },
+    block_buffer::BlockSizes,
     common::{InnerInit, InnerUser},
     typenum::Unsigned,
 };
@@ -217,7 +218,7 @@ fn xor<N: ArraySize>(buf: &mut Array<u8, N>, data: &Array<u8, N>) {
 ///
 /// Currently this trait is implemented for all block cipher encryptors
 /// with block size equal to 64 and 128 bits.
-pub trait PmacCipher: SmallBlockSizeUser + BlockCipherEncrypt {
+pub trait PmacCipher: BlockCipherEncrypt<BlockSize: BlockSizes> {
     /// Double block. See the [`Dbl`] trait docs for more information.
     fn dbl(block: Block<Self>) -> Block<Self>;
     /// Reverse double block.. See the [`Dbl`] trait docs for more information.
@@ -226,7 +227,7 @@ pub trait PmacCipher: SmallBlockSizeUser + BlockCipherEncrypt {
 
 impl<C> PmacCipher for C
 where
-    Self: SmallBlockSizeUser + BlockCipherEncrypt,
+    Self: BlockCipherEncrypt<BlockSize: BlockSizes>,
     Block<Self>: Dbl,
 {
     fn dbl(block: Block<Self>) -> Block<Self> {

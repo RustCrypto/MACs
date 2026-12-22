@@ -6,7 +6,7 @@ use digest::{
     array::{Array, ArraySize},
     block_api::{
         AlgorithmName, Block, BlockSizeUser, Buffer, BufferKindUser, FixedOutputCore, Lazy,
-        SmallBlockSizeUser, UpdateCore,
+        UpdateCore,
     },
     block_buffer::BlockSizes,
     common::{InnerInit, InnerUser},
@@ -140,14 +140,14 @@ fn xor<N: ArraySize>(buf: &mut Array<u8, N>, data: &Array<u8, N>) {
 }
 
 /// Helper trait implemented for cipher supported by CMAC
-pub trait CmacCipher: SmallBlockSizeUser + BlockCipherEncrypt {
+pub trait CmacCipher: BlockCipherEncrypt<BlockSize: BlockSizes> {
     /// Double block. See the [`Dbl`] trait docs for more information.
     fn dbl(block: Block<Self>) -> Block<Self>;
 }
 
 impl<C> CmacCipher for C
 where
-    Self: SmallBlockSizeUser + BlockCipherEncrypt,
+    Self: BlockCipherEncrypt<BlockSize: BlockSizes>,
     Block<Self>: Dbl,
 {
     fn dbl(block: Block<Self>) -> Block<Self> {

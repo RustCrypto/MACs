@@ -18,31 +18,31 @@ use digest::{
     InvalidLength,
     array::ArraySize,
     block_api::CoreProxy,
-    block_api::SmallBlockSizeUser,
+    block_buffer::BlockSizes,
     typenum::{Prod, U2},
 };
 
 digest::buffer_fixed!(
     /// Generic Retail MAC instance.
     #[derive(Clone)]
-    pub struct RetailMac<C: BlockCipherEncrypt + BlockCipherDecrypt + SmallBlockSizeUser>(RetailMacCore<C>);
+    pub struct RetailMac<C: (BlockCipherEncrypt<BlockSize: BlockSizes>) + BlockCipherDecrypt>(RetailMacCore<C>);
     impl: ResetMacTraits;
 );
 
 impl<C> KeySizeUser for RetailMac<C>
 where
-    C: BlockCipherEncrypt + BlockCipherDecrypt + SmallBlockSizeUser,
-    <C as SmallBlockSizeUser>::_BlockSize: Mul<U2>,
-    Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>: ArraySize,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
+    C::BlockSize: Mul<U2>,
+    Prod<C::BlockSize, U2>: ArraySize,
 {
-    type KeySize = Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>;
+    type KeySize = Prod<C::BlockSize, U2>;
 }
 
 impl<C> KeyInit for RetailMac<C>
 where
-    C: BlockCipherEncrypt + BlockCipherDecrypt + SmallBlockSizeUser + KeyInit,
-    <C as SmallBlockSizeUser>::_BlockSize: Mul<U2>,
-    Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>: ArraySize,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt + KeyInit,
+    C::BlockSize: Mul<U2>,
+    Prod<C::BlockSize, U2>: ArraySize,
 {
     #[inline(always)]
     fn new(key: &Key<Self>) -> Self {
@@ -63,7 +63,7 @@ where
 
 impl<C> AlgorithmName for RetailMac<C>
 where
-    C: BlockCipherEncrypt + BlockCipherDecrypt + SmallBlockSizeUser + AlgorithmName,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt + AlgorithmName,
 {
     fn write_alg_name(f: &mut fmt::Formatter<'_>) -> fmt::Result {
         <Self as CoreProxy>::Core::write_alg_name(f)

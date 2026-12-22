@@ -12,12 +12,12 @@ pub use digest::{self, KeyInit, Mac};
 pub mod block_api;
 
 use cipher::BlockCipherEncrypt;
-use digest::block_api::SmallBlockSizeUser;
+use digest::block_buffer::BlockSizes;
 
 digest::buffer_fixed!(
     /// Belt MAC instance generic over block cipher.
     #[derive(Clone)]
-    pub struct GenericBeltMac<C: BlockCipherEncrypt + SmallBlockSizeUser>(block_api::BeltMacCore<C>);
+    pub struct GenericBeltMac<C: (BlockCipherEncrypt<BlockSize: BlockSizes>)>(block_api::BeltMacCore<C>);
     impl: ResetMacTraits AlgorithmName InnerInit;
 );
 

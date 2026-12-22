@@ -8,7 +8,7 @@ use digest::{
     array::{Array, ArraySize},
     block_api::{
         AlgorithmName, Block, BlockSizeUser, Buffer, BufferKindUser, Eager, FixedOutputCore,
-        SmallBlockSizeUser, UpdateCore,
+        UpdateCore,
     },
     block_buffer::BlockSizes,
     typenum::{Prod, U2},
@@ -21,7 +21,7 @@ use cipher::zeroize::{Zeroize, ZeroizeOnDrop};
 #[derive(Clone)]
 pub struct RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
 {
     cipher: C,
     cipher_prime: C,
@@ -30,44 +30,44 @@ where
 
 impl<C> BlockSizeUser for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
 {
     type BlockSize = C::BlockSize;
 }
 
 impl<C> OutputSizeUser for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
 {
     type OutputSize = C::BlockSize;
 }
 
 impl<C> KeySizeUser for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
-    <C as SmallBlockSizeUser>::_BlockSize: Mul<U2>,
-    Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>: ArraySize,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
+    C::BlockSize: Mul<U2>,
+    Prod<C::BlockSize, U2>: ArraySize,
 {
-    type KeySize = Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>;
+    type KeySize = Prod<C::BlockSize, U2>;
 }
 
 impl<C> MacMarker for RetailMacCore<C> where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt
 {
 }
 
 impl<C> BufferKindUser for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
 {
     type BufferKind = Eager;
 }
 
 impl<C> KeyInit for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt + KeyInit,
-    <C as SmallBlockSizeUser>::_BlockSize: Mul<U2>,
-    Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>: ArraySize,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt + KeyInit,
+    C::BlockSize: Mul<U2>,
+    Prod<C::BlockSize, U2>: ArraySize,
 {
     #[inline(always)]
     fn new(key: &Key<Self>) -> Self {
@@ -88,7 +88,7 @@ where
 
 impl<C> UpdateCore for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
 {
     #[inline]
     fn update_blocks(&mut self, blocks: &[Block<Self>]) {
@@ -118,7 +118,7 @@ where
 
 impl<C> Reset for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
 {
     #[inline(always)]
     fn reset(&mut self) {
@@ -128,7 +128,7 @@ where
 
 impl<C> FixedOutputCore for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
 {
     #[inline]
     fn finalize_fixed_core(&mut self, buffer: &mut Buffer<Self>, out: &mut Output<Self>) {
@@ -150,7 +150,7 @@ where
 
 impl<C> AlgorithmName for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt + AlgorithmName,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt + AlgorithmName,
 {
     fn write_alg_name(f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("RetailMac<")?;
@@ -161,7 +161,7 @@ where
 
 impl<C> fmt::Debug for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt + AlgorithmName,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt + AlgorithmName,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("RetailMacCore<")?;
@@ -173,7 +173,7 @@ where
 #[cfg(feature = "zeroize")]
 impl<C> Drop for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt,
 {
     fn drop(&mut self) {
         self.state.zeroize();
@@ -182,7 +182,7 @@ where
 
 #[cfg(feature = "zeroize")]
 impl<C> ZeroizeOnDrop for RetailMacCore<C> where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt + ZeroizeOnDrop
+    C: BlockCipherEncrypt<BlockSize: BlockSizes> + BlockCipherDecrypt + ZeroizeOnDrop
 {
 }
 
