@@ -1,9 +1,12 @@
-use crate::utils::{IPAD, OPAD, get_der_key};
+use crate::utils::{IPAD, OPAD, PaddedKey, get_der_key};
 use core::fmt;
 use digest::{
     Digest, FixedOutput, KeyInit, MacMarker, Output, OutputSizeUser, Update,
-    common::{Block, BlockSizeUser, InvalidLength, Key, KeySizeUser},
+    common::{BlockSizeUser, InvalidLength, Key, KeySizeUser},
 };
+
+#[cfg(feature = "zeroize")]
+use digest::zeroize::ZeroizeOnDrop;
 
 /// Simplified HMAC instance able to operate over hash functions
 /// which do not expose block-level API and hash functions which
@@ -11,7 +14,7 @@ use digest::{
 #[derive(Clone)]
 pub struct SimpleHmac<D: Digest + BlockSizeUser> {
     digest: D,
-    opad_key: Block<D>,
+    opad_key: PaddedKey<D>,
 }
 
 impl<D: Digest + BlockSizeUser> KeySizeUser for SimpleHmac<D> {
@@ -37,7 +40,7 @@ impl<D: Digest + BlockSizeUser> KeyInit for SimpleHmac<D> {
 
         Ok(Self {
             digest,
-            opad_key: buf,
+            opad_key: PaddedKey(buf),
         })
     }
 }
@@ -56,7 +59,7 @@ impl<D: Digest + BlockSizeUser> OutputSizeUser for SimpleHmac<D> {
 impl<D: Digest + BlockSizeUser> FixedOutput for SimpleHmac<D> {
     fn finalize_into(self, out: &mut Output<Self>) {
         let mut h = D::new();
-        h.update(&self.opad_key);
+        h.update(&self.opad_key.0);
         h.update(self.digest.finalize());
         h.finalize_into(out);
     }
@@ -67,3 +70,6 @@ impl<D: Digest + BlockSizeUser + fmt::Debug> fmt::Debug for SimpleHmac<D> {
         f.write_str("SimpleHmac { ... }")
     }
 }
+
+#[cfg(feature = "zeroize")]
+impl<D: Digest + BlockSizeUser + ZeroizeOnDrop> ZeroizeOnDrop for SimpleHmac<D> {}
