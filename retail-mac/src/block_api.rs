@@ -44,11 +44,12 @@ where
 
 impl<C> KeySizeUser for RetailMacCore<C>
 where
-    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt,
-    <C as SmallBlockSizeUser>::_BlockSize: Mul<U2>,
-    Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>: ArraySize,
+    C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt + KeySizeUser,
+    <C as KeySizeUser>::KeySize: Mul<U2>,
+    Prod<<C as KeySizeUser>::KeySize, U2>: ArraySize,
 {
-    type KeySize = Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>;
+    // `K || K'`: two independent keys of the underlying cipher
+    type KeySize = Prod<<C as KeySizeUser>::KeySize, U2>;
 }
 
 impl<C> MacMarker for RetailMacCore<C> where
@@ -66,18 +67,23 @@ where
 impl<C> KeyInit for RetailMacCore<C>
 where
     C: BlockCipherEncrypt + SmallBlockSizeUser + BlockCipherDecrypt + KeyInit,
-    <C as SmallBlockSizeUser>::_BlockSize: Mul<U2>,
-    Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>: ArraySize,
+    <C as KeySizeUser>::KeySize: Mul<U2>,
+    Prod<<C as KeySizeUser>::KeySize, U2>: ArraySize,
 {
     #[inline(always)]
     fn new(key: &Key<Self>) -> Self {
-        Self::new_from_slice(key.as_slice()).expect("HMAC accepts keys of any length")
+        Self::new_from_slice(key.as_slice()).expect("each key half has the cipher's key size")
     }
 
     #[inline(always)]
     fn new_from_slice(key: &[u8]) -> Result<Self, InvalidLength> {
-        let cipher = C::new_from_slice(&key[..key.len() / 2])?;
-        let cipher_prime = C::new_from_slice(&key[key.len() / 2..])?;
+        // The key is `K || K'` with two keys of the same size.
+        if key.len() % 2 != 0 {
+            return Err(InvalidLength);
+        }
+        let (key, key_prime) = key.split_at(key.len() / 2);
+        let cipher = C::new_from_slice(key)?;
+        let cipher_prime = C::new_from_slice(key_prime)?;
         Ok(Self {
             cipher,
             cipher_prime,

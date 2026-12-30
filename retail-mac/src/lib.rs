@@ -31,18 +31,18 @@ digest::buffer_fixed!(
 
 impl<C> KeySizeUser for RetailMac<C>
 where
-    C: BlockCipherEncrypt + BlockCipherDecrypt + SmallBlockSizeUser,
-    <C as SmallBlockSizeUser>::_BlockSize: Mul<U2>,
-    Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>: ArraySize,
+    C: BlockCipherEncrypt + BlockCipherDecrypt + SmallBlockSizeUser + KeySizeUser,
+    <C as KeySizeUser>::KeySize: Mul<U2>,
+    Prod<<C as KeySizeUser>::KeySize, U2>: ArraySize,
 {
-    type KeySize = Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>;
+    type KeySize = Prod<<C as KeySizeUser>::KeySize, U2>;
 }
 
 impl<C> KeyInit for RetailMac<C>
 where
     C: BlockCipherEncrypt + BlockCipherDecrypt + SmallBlockSizeUser + KeyInit,
-    <C as SmallBlockSizeUser>::_BlockSize: Mul<U2>,
-    Prod<<C as SmallBlockSizeUser>::_BlockSize, U2>: ArraySize,
+    <C as KeySizeUser>::KeySize: Mul<U2>,
+    Prod<<C as KeySizeUser>::KeySize, U2>: ArraySize,
 {
     #[inline(always)]
     fn new(key: &Key<Self>) -> Self {
