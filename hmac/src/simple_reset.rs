@@ -1,10 +1,13 @@
-use crate::utils::{IPAD, OPAD, get_der_key};
+use crate::utils::{IPAD, OPAD, PaddedKey, get_der_key};
 use core::fmt;
 use digest::{
     Digest, FixedOutput, KeyInit, MacMarker, Output, OutputSizeUser, Update,
-    common::{Block, BlockSizeUser, InvalidLength, Key, KeySizeUser},
+    common::{BlockSizeUser, InvalidLength, Key, KeySizeUser},
 };
 use digest::{FixedOutputReset, Reset};
+
+#[cfg(feature = "zeroize")]
+use digest::zeroize::ZeroizeOnDrop;
 
 /// Simplified HMAC instance with reset support able to operate
 /// over hash functions which do not expose block-level API and
@@ -12,8 +15,8 @@ use digest::{FixedOutputReset, Reset};
 #[derive(Clone)]
 pub struct SimpleHmacReset<D: Digest + BlockSizeUser> {
     digest: D,
-    opad_key: Block<D>,
-    ipad_key: Block<D>,
+    opad_key: PaddedKey<D>,
+    ipad_key: PaddedKey<D>,
 }
 
 impl<D: Digest + BlockSizeUser> KeySizeUser for SimpleHmacReset<D> {
@@ -42,8 +45,8 @@ impl<D: Digest + BlockSizeUser> KeyInit for SimpleHmacReset<D> {
 
         Ok(Self {
             digest,
-            opad_key,
-            ipad_key,
+            opad_key: PaddedKey(opad_key),
+            ipad_key: PaddedKey(ipad_key),
         })
     }
 }
@@ -62,7 +65,7 @@ impl<D: Digest + BlockSizeUser> OutputSizeUser for SimpleHmacReset<D> {
 impl<D: Digest + BlockSizeUser> FixedOutput for SimpleHmacReset<D> {
     fn finalize_into(self, out: &mut Output<Self>) {
         let mut h = D::new();
-        h.update(&self.opad_key);
+        h.update(&self.opad_key.0);
         h.update(self.digest.finalize());
         h.finalize_into(out);
     }
@@ -77,16 +80,19 @@ impl<D: Digest + BlockSizeUser + fmt::Debug> fmt::Debug for SimpleHmacReset<D> {
 impl<D: Digest + BlockSizeUser + Reset> Reset for SimpleHmacReset<D> {
     fn reset(&mut self) {
         Reset::reset(&mut self.digest);
-        self.digest.update(&self.ipad_key);
+        self.digest.update(&self.ipad_key.0);
     }
 }
 
 impl<D: Digest + BlockSizeUser + FixedOutputReset> FixedOutputReset for SimpleHmacReset<D> {
     fn finalize_into_reset(&mut self, out: &mut Output<Self>) {
         let mut h = D::new();
-        Update::update(&mut h, &self.opad_key);
+        Update::update(&mut h, &self.opad_key.0);
         Update::update(&mut h, &self.digest.finalize_reset());
-        Update::update(&mut self.digest, &self.ipad_key);
+        Update::update(&mut self.digest, &self.ipad_key.0);
         Digest::finalize_into(h, out);
     }
 }
+
+#[cfg(feature = "zeroize")]
+impl<D: Digest + BlockSizeUser + ZeroizeOnDrop> ZeroizeOnDrop for SimpleHmacReset<D> {}
