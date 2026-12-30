@@ -32,6 +32,14 @@ macro_rules! check_new {
     };
 }
 
+#[test]
+fn new_from_slice_rejects_wrong_lengths() {
+    for len in [0, 15, 17, 31, 33, 63, 65] {
+        assert!(<RetailMac<Aes128> as KeyInit>::new_from_slice(&vec![0u8; len]).is_err());
+    }
+    assert!(<RetailMac<Aes128> as KeyInit>::new_from_slice(&[0u8; 32]).is_ok());
+}
+
 check_new!(new_tdes_ede3, TdesEde3);
 check_new!(new_aes192, Aes192);
 check_new!(new_aes256, Aes256);
