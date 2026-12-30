@@ -77,8 +77,13 @@ where
 
     #[inline(always)]
     fn new_from_slice(key: &[u8]) -> Result<Self, InvalidLength> {
-        let cipher = C::new_from_slice(&key[..key.len() / 2])?;
-        let cipher_prime = C::new_from_slice(&key[key.len() / 2..])?;
+        // The key is `K || K'` with two keys of the same size.
+        if key.len() % 2 != 0 {
+            return Err(InvalidLength);
+        }
+        let (key, key_prime) = key.split_at(key.len() / 2);
+        let cipher = C::new_from_slice(key)?;
+        let cipher_prime = C::new_from_slice(key_prime)?;
         Ok(Self {
             cipher,
             cipher_prime,
